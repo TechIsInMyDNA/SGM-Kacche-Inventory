@@ -124,6 +124,14 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <!-- INSTANT BILLING BUTTON -->
+        <div class="has-tooltip">
+          <button onclick="openInstantBillModal()" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-1.5 shadow-md shadow-teal-900/20">
+            <i class="fa-solid fa-bolt text-amber-200"></i> Instant Billing
+          </button>
+          <span class="tooltip-box">Quick Sale: Press <b>F6</b></span>
+        </div>
+
         <!-- EXPIRY DEBIT NOTES BUTTON -->
         <div class="has-tooltip">
           <button onclick="openExpiryDebitNotesModal()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow">
@@ -177,6 +185,7 @@
       <div class="flex items-center gap-3 flex-wrap">
         <span><span class="key-badge">/</span> or <span class="key-badge">F2</span> Search</span>
         <span><span class="key-badge">F3</span> New Master Item</span>
+        <span><span class="key-badge">F6</span> Instant Billing</span>
         <span><span class="key-badge">↑ / ↓</span> Select Table Row</span>
         <span><span class="key-badge">Ctrl+D</span> Debit / Credit</span>
         <span><span class="key-badge">Ctrl+L</span> Batch Ledger</span>
@@ -300,6 +309,125 @@
       </div>
     </div>
   </main>
+
+  <!-- INSTANT BILLING MODAL -->
+  <div id="instantBillModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-slate-300 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="font-black text-lg sm:text-xl text-teal-900 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i> Instant Billing
+          </h3>
+          <p class="text-xs sm:text-sm font-semibold text-slate-500">Search existing stock or enter custom item details directly</p>
+        </div>
+        <button onclick="closeInstantBillModal()" title="Close (Esc)" class="text-slate-400 hover:text-slate-800 text-xl"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form id="instantBillForm" onsubmit="saveInstantBill(event)" class="space-y-3.5 text-slate-800">
+        <input type="hidden" id="instSelectedItemId" value="">
+
+        <!-- CUSTOMER & DATE -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="text-xs sm:text-sm font-bold text-slate-700">Customer / Party Name *</label>
+            <input type="text" id="instParty" required value="Retail Sale" placeholder="e.g. Retail Sale, Mr. Sharma" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700">Bill Date *</label>
+            <input type="date" id="instDate" required class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+        </div>
+
+        <!-- LIVE STOCK SEARCH -->
+        <div class="relative">
+          <label class="text-xs sm:text-sm font-black text-teal-800 block">Search Existing Stock (Or Type New Item Below)</label>
+          <div class="relative mt-1">
+            <i class="fa-solid fa-search absolute left-3.5 top-3 text-slate-400"></i>
+            <input type="text" id="instSearchInput" oninput="searchInstantStock()" placeholder="Type item name, company, or pack to search stock..." class="w-full bg-teal-50/50 border-2 border-teal-400 rounded-xl pl-10 pr-10 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-700">
+            <button type="button" onclick="clearInstantSelection()" title="Clear / New Custom Item" class="absolute right-3 top-2.5 text-slate-400 hover:text-rose-600 text-sm font-bold">
+              <i class="fa-solid fa-times"></i>
+            </button>
+          </div>
+          <!-- SEARCH RESULTS DROPDOWN -->
+          <div id="instSearchResults" class="hidden absolute left-0 right-0 mt-1 bg-white border-2 border-teal-500 rounded-xl shadow-xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-200">
+          </div>
+        </div>
+
+        <!-- SELECTED BATCH INDICATOR (ONLY SHOWN WHEN EXISTING ITEM IS SELECTED) -->
+        <div id="instBatchContainer" class="hidden p-3 bg-emerald-50 rounded-2xl border border-emerald-300 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-black text-emerald-900 uppercase tracking-wider">Stock Item Linked (Auto-Deduct)</span>
+            <button type="button" onclick="clearInstantSelection()" class="text-xs font-bold text-rose-700 hover:underline">Switch to Custom Entry</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700">Select Batch *</label>
+              <select id="instBatchSelect" onchange="onInstantBatchChanged()" class="w-full mt-1 bg-white border-2 border-emerald-400 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-700">
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">Entry Mode</label>
+              <select id="instQtyMode" onchange="onInstantModeChanged()" class="w-full mt-1 bg-white border-2 border-emerald-400 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-700">
+                <option value="PACK">Full Packs (Boxes/Strips)</option>
+                <option value="UNIT">Individual Units (Tablets/Pcs)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- ITEM DETAILS (AUTO-FILLED OR MANUAL ENTRY) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700">Item Name *</label>
+            <input type="text" id="instItemName" required placeholder="Item Name" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700">Company</label>
+            <input type="text" id="instCompany" placeholder="Company Name" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700">Pack Size</label>
+            <input type="text" id="instPackSize" placeholder="e.g. 10x10, 100ml" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+        </div>
+
+        <!-- QTY, MRP, DISCOUNT -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700" id="instQtyLabel">Qty *</label>
+            <input type="number" step="any" id="instQty" min="0.01" value="1" required oninput="recalcInstantTotal()" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-slate-700" id="instMrpLabel">MRP (₹) *</label>
+            <input type="number" step="0.01" id="instMrp" min="0" required oninput="recalcInstantTotal()" placeholder="0.00" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
+          </div>
+          <div>
+            <label class="text-xs sm:text-sm font-bold text-rose-700">Discount (%)</label>
+            <input type="number" step="any" id="instDiscount" min="0" max="100" value="0" oninput="recalcInstantTotal()" class="w-full mt-1 bg-rose-50/50 border-2 border-rose-300 rounded-xl px-3 py-2 text-sm font-bold text-rose-900 focus:outline-none focus:border-rose-600">
+          </div>
+        </div>
+
+        <!-- SUMMARY & INVOICE NO -->
+        <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-300 flex flex-wrap justify-between items-center gap-2 text-xs sm:text-sm">
+          <div>
+            <div class="font-bold text-slate-700" id="instCalcBreakdown">1 x ₹0.00 (Disc: 0%)</div>
+            <div class="text-xs font-extrabold text-teal-800">Inv No: <span id="instPreviewInvNo" class="font-mono">SGMK01</span></div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-bold text-slate-500" id="instDiscountSaved">Saved: ₹0.00</div>
+            <div class="font-mono font-black text-teal-950 text-lg" id="instTotalPreview">Total: ₹0.00</div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeInstantBillModal()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800">Cancel (Esc)</button>
+          <button type="submit" class="px-6 py-2.5 bg-teal-700 hover:bg-teal-800 rounded-xl text-xs sm:text-sm font-black text-white shadow-md flex items-center gap-1.5">
+            <span>Save &amp; Print Bill</span> <span class="key-badge" style="background:#115e59;color:#fff;">Ctrl+Enter</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ADD / EDIT / DUPLICATE MASTER ITEM MODAL -->
   <div id="itemModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
@@ -1011,7 +1139,9 @@
       }
 
       if (e.ctrlKey && e.key === "Enter") {
-        if (!document.getElementById("itemModal").classList.contains("hidden")) {
+        if (!document.getElementById("instantBillModal").classList.contains("hidden")) {
+          document.getElementById("instantBillForm").requestSubmit();
+        } else if (!document.getElementById("itemModal").classList.contains("hidden")) {
           document.getElementById("itemForm").requestSubmit();
         } else if (!document.getElementById("txnModal").classList.contains("hidden")) {
           document.getElementById("txnForm").requestSubmit();
@@ -1035,6 +1165,11 @@
       if (e.key === "F4") {
         e.preventDefault();
         openOrderRequirementsModal();
+        return;
+      }
+      if (e.key === "F6") {
+        e.preventDefault();
+        openInstantBillModal();
         return;
       }
       if (e.key === "F7") {
@@ -1086,6 +1221,7 @@
     });
 
     function closeAllModals() {
+      closeInstantBillModal();
       closeItemModal();
       closeItemLedgerModal();
       closeExpiryDebitNotesModal();
@@ -1555,6 +1691,285 @@
         `;
         tbody.appendChild(tr);
       });
+    }
+
+    // ==========================================
+    // INSTANT BILLING FUNCTIONS
+    // ==========================================
+    function openInstantBillModal() {
+      document.getElementById("instantBillForm").reset();
+      document.getElementById("instSelectedItemId").value = "";
+      document.getElementById("instParty").value = "Retail Sale";
+      document.getElementById("instDate").value = new Date().toISOString().split('T')[0];
+      document.getElementById("instQty").value = "1";
+      document.getElementById("instDiscount").value = "0";
+      document.getElementById("instBatchContainer").classList.add("hidden");
+      document.getElementById("instSearchResults").classList.add("hidden");
+      document.getElementById("instPreviewInvNo").innerText = getNextAvailableInvoiceNumber();
+      recalcInstantTotal();
+
+      document.getElementById("instantBillModal").classList.remove("hidden");
+      document.getElementById("instantBillModal").classList.add("flex");
+      setTimeout(() => document.getElementById("instSearchInput").focus(), 50);
+    }
+
+    function closeInstantBillModal() {
+      document.getElementById("instantBillModal").classList.add("hidden");
+      document.getElementById("instantBillModal").classList.remove("flex");
+    }
+
+    function clearInstantSelection() {
+      document.getElementById("instSelectedItemId").value = "";
+      document.getElementById("instSearchInput").value = "";
+      document.getElementById("instSearchResults").classList.add("hidden");
+      document.getElementById("instBatchContainer").classList.add("hidden");
+      document.getElementById("instItemName").value = "";
+      document.getElementById("instCompany").value = "";
+      document.getElementById("instPackSize").value = "";
+      document.getElementById("instMrp").value = "";
+      document.getElementById("instDiscount").value = "0";
+      document.getElementById("instQtyLabel").innerText = "Qty *";
+      document.getElementById("instMrpLabel").innerText = "MRP (₹) *";
+      recalcInstantTotal();
+      document.getElementById("instItemName").focus();
+    }
+
+    function searchInstantStock() {
+      const query = document.getElementById("instSearchInput").value.toLowerCase().trim();
+      const resultsBox = document.getElementById("instSearchResults");
+      if (!query) {
+        resultsBox.classList.add("hidden");
+        return;
+      }
+
+      const tokens = query.split(" ").filter(t => t.length > 0);
+      const matches = state.items.filter(item => {
+        const combined = `${item.name} ${item.company} ${item.packSize || ''} ${item.variant || ''}`.toLowerCase();
+        return tokens.every(t => combined.includes(t));
+      }).slice(0, 15);
+
+      if (matches.length === 0) {
+        resultsBox.innerHTML = `<div class="p-3 text-xs font-bold text-slate-500 text-center">No matching stock found — enter details below for instant billing.</div>`;
+        resultsBox.classList.remove("hidden");
+        return;
+      }
+
+      resultsBox.innerHTML = "";
+      matches.forEach(item => {
+        const totStock = getItemTotalStock(item);
+        const div = document.createElement("div");
+        div.className = "p-2.5 hover:bg-teal-50 cursor-pointer flex justify-between items-center text-xs sm:text-sm";
+        div.onclick = () => selectInstantStockItem(item.id);
+        div.innerHTML = `
+          <div>
+            <div class="font-extrabold text-slate-900">${item.name} <span class="text-xs text-emerald-800 font-bold">(${item.variant || 'General'})</span></div>
+            <div class="text-xs text-slate-500 font-semibold">${item.company} | Pack: ${item.packSize || '-'}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono font-black text-emerald-800">MRP: ₹${Number(item.mrp).toFixed(2)}</div>
+            <div class="text-xs font-bold ${totStock > 0 ? 'text-teal-700' : 'text-rose-600'}">Stock: ${totStock} pk</div>
+          </div>
+        `;
+        resultsBox.appendChild(div);
+      });
+      resultsBox.classList.remove("hidden");
+    }
+
+    function selectInstantStockItem(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById("instSearchResults").classList.add("hidden");
+      document.getElementById("instSelectedItemId").value = item.id;
+      document.getElementById("instSearchInput").value = item.name;
+      document.getElementById("instItemName").value = item.name;
+      document.getElementById("instCompany").value = item.company || "";
+      document.getElementById("instPackSize").value = item.packSize || "";
+
+      const uSize = Number(item.unitSize) || 1;
+      const batchSelect = document.getElementById("instBatchSelect");
+      batchSelect.innerHTML = "";
+      const activeBatches = (item.batches || []).filter(b => b.stock > 0);
+
+      if (activeBatches.length === 0) {
+        alert("Warning: Selected item has 0 stock! You can still bill it as a custom item or credit stock first.");
+        clearInstantSelection();
+        document.getElementById("instItemName").value = item.name;
+        document.getElementById("instCompany").value = item.company || "";
+        document.getElementById("instPackSize").value = item.packSize || "";
+        document.getElementById("instMrp").value = item.mrp || 0;
+        recalcInstantTotal();
+        return;
+      }
+
+      activeBatches.forEach(b => {
+        const st = getExpiryStatus(b.expiry);
+        batchSelect.innerHTML += `
+          <option value="${b.batchId}" data-rate="${b.rate || item.rate}" data-mrp="${b.mrp || item.mrp}" data-stock="${b.stock}" data-expiry="${b.expiry}">
+            Exp: ${b.expiry || 'No Date'} (${st.text}) | Avail: ${b.stock} pk (${b.stock * uSize} u) | MRP: ₹${b.mrp || item.mrp}
+          </option>
+        `;
+      });
+
+      document.getElementById("instQtyMode").value = "PACK";
+      document.getElementById("instBatchContainer").classList.remove("hidden");
+      onInstantModeChanged();
+      document.getElementById("instQty").focus();
+    }
+
+    function onInstantBatchChanged() {
+      onInstantModeChanged();
+    }
+
+    function onInstantModeChanged() {
+      const itemId = document.getElementById("instSelectedItemId").value;
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const mode = document.getElementById("instQtyMode").value;
+      const uSize = Number(item.unitSize) || 1;
+      const batchSelect = document.getElementById("instBatchSelect");
+      const opt = batchSelect.options[batchSelect.selectedIndex];
+      const packMrp = opt && opt.dataset.mrp ? parseFloat(opt.dataset.mrp) : item.mrp;
+
+      if (mode === "UNIT") {
+        document.getElementById("instQtyLabel").innerText = "Qty (Units) *";
+        document.getElementById("instMrpLabel").innerText = "MRP / Unit (₹) *";
+        document.getElementById("instMrp").value = (packMrp / uSize).toFixed(2);
+      } else {
+        document.getElementById("instQtyLabel").innerText = "Qty (Packs) *";
+        document.getElementById("instMrpLabel").innerText = "MRP / Pack (₹) *";
+        document.getElementById("instMrp").value = packMrp.toFixed(2);
+      }
+      recalcInstantTotal();
+    }
+
+    function recalcInstantTotal() {
+      const qty = parseFloat(document.getElementById("instQty").value) || 0;
+      const mrp = parseFloat(document.getElementById("instMrp").value) || 0;
+      const discPct = parseFloat(document.getElementById("instDiscount").value) || 0;
+
+      const gross = qty * mrp;
+      const discAmt = gross * (discPct / 100);
+      const netTotal = Math.max(0, gross - discAmt);
+
+      document.getElementById("instCalcBreakdown").innerText = `${qty} x ₹${mrp.toFixed(2)} (Disc: ${discPct}%)`;
+      document.getElementById("instDiscountSaved").innerText = `Saved: ₹${discAmt.toFixed(2)}`;
+      document.getElementById("instTotalPreview").innerText = `Total: ₹${netTotal.toFixed(2)}`;
+    }
+
+    function saveInstantBill(e) {
+      e.preventDefault();
+      const itemId = document.getElementById("instSelectedItemId").value;
+      const party = document.getElementById("instParty").value.trim() || "Retail Sale";
+      const billDate = document.getElementById("instDate").value || new Date().toISOString().split('T')[0];
+      const itemName = document.getElementById("instItemName").value.trim();
+      const company = document.getElementById("instCompany").value.trim() || "General";
+      const packSize = document.getElementById("instPackSize").value.trim() || "-";
+      const qtyEntered = parseFloat(document.getElementById("instQty").value) || 0;
+      const mrpEntered = parseFloat(document.getElementById("instMrp").value) || 0;
+      const discPct = parseFloat(document.getElementById("instDiscount").value) || 0;
+
+      if (!itemName || qtyEntered <= 0) {
+        alert("Please enter valid Item Name and Quantity!");
+        return;
+      }
+
+      const netPricePerUnitOrPack = mrpEntered * (1 - discPct / 100);
+      const totalSalesAmount = qtyEntered * netPricePerUnitOrPack;
+
+      let txnObj = null;
+
+      if (itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        if (item) {
+          const uSize = Number(item.unitSize) || 1;
+          const qtyMode = document.getElementById("instQtyMode").value;
+          const packQtyEquivalent = (qtyMode === "UNIT") ? (qtyEntered / uSize) : qtyEntered;
+
+          const batchSelect = document.getElementById("instBatchSelect");
+          const selectedBatchId = batchSelect.value;
+          const batchObj = (item.batches || []).find(b => b.batchId === selectedBatchId);
+
+          if (!batchObj || batchObj.stock <= 0) {
+            alert("Selected batch has no available stock!");
+            return;
+          }
+
+          const availableUnits = batchObj.stock * uSize;
+          const enteredUnits = (qtyMode === "UNIT") ? qtyEntered : (qtyEntered * uSize);
+
+          if (enteredUnits > availableUnits) {
+            alert(`Insufficient Stock! Only ${batchObj.stock} packs (${availableUnits} units) available in this batch.`);
+            return;
+          }
+
+          const costPerUnitOrPack = (qtyMode === "UNIT") ? ((batchObj.rate || item.rate) / uSize) : (batchObj.rate || item.rate);
+          const totalCostAmount = qtyEntered * costPerUnitOrPack;
+          const profit = totalSalesAmount - totalCostAmount;
+
+          batchObj.stock = parseFloat((batchObj.stock - packQtyEquivalent).toFixed(4));
+          item.stock = getItemTotalStock(item);
+
+          const invNo = getNextAvailableInvoiceNumber();
+          txnObj = {
+            id: 'TXN_' + Date.now(),
+            type: 'DEBIT',
+            invNo: invNo,
+            date: billDate,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            itemId: item.id,
+            batchId: batchObj.batchId,
+            itemName: itemName,
+            packSize: packSize,
+            unitSize: uSize,
+            variant: item.variant || 'General',
+            expiry: batchObj.expiry || item.expiry || '',
+            qty: qtyEntered,
+            qtyMode: qtyMode,
+            rate: costPerUnitOrPack,
+            salePrice: netPricePerUnitOrPack,
+            discountPct: discPct,
+            totalAmount: totalSalesAmount,
+            party: party,
+            profit: profit
+          };
+        }
+      }
+
+      // Custom / Unlisted Item Instant Bill
+      if (!txnObj) {
+        const invNo = getNextAvailableInvoiceNumber();
+        txnObj = {
+          id: 'TXN_' + Date.now(),
+          type: 'DEBIT',
+          invNo: invNo,
+          date: billDate,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          itemId: 'CUSTOM_' + Date.now(),
+          itemName: itemName,
+          packSize: packSize,
+          unitSize: 1,
+          variant: company,
+          expiry: '-',
+          qty: qtyEntered,
+          qtyMode: 'PACK',
+          rate: 0,
+          salePrice: netPricePerUnitOrPack,
+          discountPct: discPct,
+          totalAmount: totalSalesAmount,
+          party: party,
+          profit: totalSalesAmount
+        };
+      }
+
+      state.transactions.unshift(txnObj);
+      saveToStorage();
+      closeInstantBillModal();
+
+      if (confirm(`Instant Bill ${txnObj.invNo} saved! (Total: ₹${totalSalesAmount.toFixed(2)}). Print A6 Bill?`)) {
+        printInvoiceFromTxn(txnObj);
+      }
     }
 
     // ==========================================
@@ -2624,7 +3039,7 @@
       document.getElementById("prnDate").innerText = t.date || new Date().toISOString().split('T')[0];
       document.getElementById("prnTime").innerText = t.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       document.getElementById("prnItemName").innerText = `${t.itemName}`;
-      document.getElementById("prnItemMeta").innerText = `Variant: ${t.variant || 'General'} | Pack: ${t.packSize || '-'} (${t.unitSize || 1} units) | Exp: ${t.expiry || '-'}`;
+      document.getElementById("prnItemMeta").innerText = `Variant: ${t.variant || 'General'} | Pack: ${t.packSize || '-'} (${t.unitSize || 1} units) | Exp: ${t.expiry || '-'}${t.discountPct ? ' | Disc: ' + t.discountPct + '%' : ''}`;
       document.getElementById("prnQty").innerText = `${t.qty} ${t.qtyMode === 'UNIT' ? 'Units' : 'Packs'}`;
       document.getElementById("prnRate").innerText = `₹${Number(t.salePrice).toFixed(2)}`;
       
