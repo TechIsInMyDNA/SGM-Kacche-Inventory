@@ -310,15 +310,15 @@
     </div>
   </main>
 
-  <!-- INSTANT BILLING MODAL -->
+  <!-- MULTI-ITEM INSTANT BILLING MODAL -->
   <div id="instantBillModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-white border border-slate-300 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="bg-white border border-slate-300 rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-slate-200 pb-3">
         <div>
           <h3 class="font-black text-lg sm:text-xl text-teal-900 flex items-center gap-2">
-            <i class="fa-solid fa-bolt text-amber-500"></i> Instant Billing
+            <i class="fa-solid fa-bolt text-amber-500"></i> Instant Billing (Multi-Item Cart)
           </h3>
-          <p class="text-xs sm:text-sm font-semibold text-slate-500">Search existing stock or enter custom item details directly</p>
+          <p class="text-xs sm:text-sm font-semibold text-slate-500">Add 1 or multiple items into a single invoice &amp; auto-deduct stock</p>
         </div>
         <button onclick="closeInstantBillModal()" title="Close (Esc)" class="text-slate-400 hover:text-slate-800 text-xl"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -340,7 +340,7 @@
 
         <!-- LIVE STOCK SEARCH -->
         <div class="relative">
-          <label class="text-xs sm:text-sm font-black text-teal-800 block">Search Existing Stock (Or Type New Item Below)</label>
+          <label class="text-xs sm:text-sm font-black text-teal-800 block">Search Existing Stock (Or Type Custom Item Below)</label>
           <div class="relative mt-1">
             <i class="fa-solid fa-search absolute left-3.5 top-3 text-slate-400"></i>
             <input type="text" id="instSearchInput" oninput="searchInstantStock()" placeholder="Type item name, company, or pack to search stock..." class="w-full bg-teal-50/50 border-2 border-teal-400 rounded-xl pl-10 pr-10 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-700">
@@ -353,7 +353,7 @@
           </div>
         </div>
 
-        <!-- SELECTED BATCH INDICATOR (ONLY SHOWN WHEN EXISTING ITEM IS SELECTED) -->
+        <!-- SELECTED BATCH INDICATOR -->
         <div id="instBatchContainer" class="hidden p-3 bg-emerald-50 rounded-2xl border border-emerald-300 space-y-2">
           <div class="flex justify-between items-center">
             <span class="text-xs font-black text-emerald-900 uppercase tracking-wider">Stock Item Linked (Auto-Deduct)</span>
@@ -375,48 +375,77 @@
           </div>
         </div>
 
-        <!-- ITEM DETAILS (AUTO-FILLED OR MANUAL ENTRY) -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-slate-700">Item Name *</label>
-            <input type="text" id="instItemName" required placeholder="Item Name" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+        <!-- ITEM ENTRY BOX -->
+        <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-300 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="text-xs font-bold text-slate-700">Item Name *</label>
+              <input type="text" id="instItemName" placeholder="Item Name" class="w-full mt-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">Company</label>
+              <input type="text" id="instCompany" placeholder="Company Name" class="w-full mt-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">Pack Size</label>
+              <input type="text" id="instPackSize" placeholder="e.g. 10x10, 100ml" class="w-full mt-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+            </div>
           </div>
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-slate-700">Company</label>
-            <input type="text" id="instCompany" placeholder="Company Name" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
+            <div>
+              <label class="text-xs font-bold text-slate-700" id="instQtyLabel">Qty *</label>
+              <input type="number" step="any" id="instQty" min="0.01" value="1" oninput="recalcInstantTotal()" class="w-full mt-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700" id="instMrpLabel">MRP (₹) *</label>
+              <input type="number" step="0.01" id="instMrp" min="0" oninput="recalcInstantTotal()" placeholder="0.00" class="w-full mt-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-rose-700">Discount (%)</label>
+              <input type="number" step="any" id="instDiscount" min="0" max="100" value="0" oninput="recalcInstantTotal()" class="w-full mt-1 bg-rose-50/50 border-2 border-rose-300 rounded-xl px-3 py-1.5 text-sm font-bold text-rose-900 focus:outline-none focus:border-rose-600">
+            </div>
+            <div>
+              <button type="button" onclick="addInstantItemToCart()" class="w-full py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs sm:text-sm font-black shadow transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Add to Bill
+              </button>
+            </div>
           </div>
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-slate-700">Pack Size</label>
-            <input type="text" id="instPackSize" placeholder="e.g. 10x10, 100ml" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-teal-600">
+          <div class="text-xs font-bold text-slate-500 flex justify-between">
+            <span id="instCalcBreakdown">Current Item: 1 x ₹0.00 (Disc: 0%)</span>
+            <span id="instItemNetPreview" class="text-teal-800 font-black">Item Net: ₹0.00</span>
           </div>
         </div>
 
-        <!-- QTY, MRP, DISCOUNT -->
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-slate-700" id="instQtyLabel">Qty *</label>
-            <input type="number" step="any" id="instQty" min="0.01" value="1" required oninput="recalcInstantTotal()" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
+        <!-- BILL CART TABLE -->
+        <div class="border border-slate-300 rounded-2xl overflow-hidden">
+          <div class="bg-slate-100 px-3 py-2 border-b border-slate-300 flex justify-between items-center">
+            <span class="text-xs font-black uppercase tracking-wider text-slate-700">Bill Items List (<span id="instCartCount">0</span>)</span>
+            <span class="text-xs font-extrabold text-teal-800">Inv No: <span id="instPreviewInvNo" class="font-mono">SGMK01</span></span>
           </div>
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-slate-700" id="instMrpLabel">MRP (₹) *</label>
-            <input type="number" step="0.01" id="instMrp" min="0" required oninput="recalcInstantTotal()" placeholder="0.00" class="w-full mt-1 bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-600">
-          </div>
-          <div>
-            <label class="text-xs sm:text-sm font-bold text-rose-700">Discount (%)</label>
-            <input type="number" step="any" id="instDiscount" min="0" max="100" value="0" oninput="recalcInstantTotal()" class="w-full mt-1 bg-rose-50/50 border-2 border-rose-300 rounded-xl px-3 py-2 text-sm font-bold text-rose-900 focus:outline-none focus:border-rose-600">
+          <div class="overflow-x-auto max-h-48 overflow-y-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
+                  <th class="p-2">Item Details</th>
+                  <th class="p-2 text-center">Qty</th>
+                  <th class="p-2 text-right">MRP</th>
+                  <th class="p-2 text-center">Disc%</th>
+                  <th class="p-2 text-right">Net Total</th>
+                  <th class="p-2 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="instCartTableBody" class="divide-y divide-slate-200 bg-white">
+                <tr><td colspan="6" class="p-4 text-center text-slate-400 font-bold">No items added to bill yet.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <!-- SUMMARY & INVOICE NO -->
+        <!-- GRAND SUMMARY -->
         <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-300 flex flex-wrap justify-between items-center gap-2 text-xs sm:text-sm">
-          <div>
-            <div class="font-bold text-slate-700" id="instCalcBreakdown">1 x ₹0.00 (Disc: 0%)</div>
-            <div class="text-xs font-extrabold text-teal-800">Inv No: <span id="instPreviewInvNo" class="font-mono">SGMK01</span></div>
-          </div>
-          <div class="text-right">
-            <div class="text-xs font-bold text-slate-500" id="instDiscountSaved">Saved: ₹0.00</div>
-            <div class="font-mono font-black text-teal-950 text-lg" id="instTotalPreview">Total: ₹0.00</div>
-          </div>
+          <div class="font-bold text-slate-700">Total Discount Saved: <span id="instDiscountSaved" class="text-rose-700 font-black">₹0.00</span></div>
+          <div class="font-mono font-black text-teal-950 text-lg sm:text-xl" id="instTotalPreview">Grand Total: ₹0.00</div>
         </div>
 
         <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
@@ -1036,22 +1065,13 @@
             <th style="text-align: right; padding: 4px 2px;">Total</th>
           </tr>
         </thead>
-        <tbody style="border-bottom: 1.5px solid #000;">
-          <tr>
-            <td style="padding: 6px 2px;">
-              <div id="prnItemName" style="font-weight: bold; font-size: 11px;">Paracetamol 650</div>
-              <div id="prnItemMeta" style="font-size: 8.5px; color: #444;">Variant: Tablet | Pack: 10x10 | Exp: 12/27</div>
-            </td>
-            <td id="prnQty" style="text-align: center; padding: 6px 2px; font-weight: bold;">2 Packs</td>
-            <td id="prnRate" style="text-align: right; padding: 6px 2px;">₹30.00</td>
-            <td id="prnTotal" style="text-align: right; font-weight: bold; padding: 6px 2px;">₹60.00</td>
-          </tr>
+        <tbody id="prnItemsBody" style="border-bottom: 1.5px solid #000;">
         </tbody>
       </table>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 4px; border-top: 1.5px solid #000;">
         <span style="font-size: 12px; font-weight: 900;" id="prnGrandTotalLabel">Grand Total:</span>
-        <span id="prnGrandTotal" style="font-size: 14px; font-weight: 900;">₹60.00</span>
+        <span id="prnGrandTotal" style="font-size: 14px; font-weight: 900;">₹0.00</span>
       </div>
 
       <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px;">
@@ -1091,6 +1111,8 @@
       orders: [],
       expiryDebitNotes: []
     };
+
+    let instantCart = [];
 
     // DYNAMIC CONTINUOUS SEQUENTIAL NUMBER GENERATOR
     function getNextAvailableInvoiceNumber() {
@@ -1694,9 +1716,10 @@
     }
 
     // ==========================================
-    // INSTANT BILLING FUNCTIONS
+    // MULTI-ITEM INSTANT BILLING FUNCTIONS
     // ==========================================
     function openInstantBillModal() {
+      instantCart = [];
       document.getElementById("instantBillForm").reset();
       document.getElementById("instSelectedItemId").value = "";
       document.getElementById("instParty").value = "Retail Sale";
@@ -1707,6 +1730,7 @@
       document.getElementById("instSearchResults").classList.add("hidden");
       document.getElementById("instPreviewInvNo").innerText = getNextAvailableInvoiceNumber();
       recalcInstantTotal();
+      renderInstantCart();
 
       document.getElementById("instantBillModal").classList.remove("hidden");
       document.getElementById("instantBillModal").classList.add("flex");
@@ -1726,12 +1750,12 @@
       document.getElementById("instItemName").value = "";
       document.getElementById("instCompany").value = "";
       document.getElementById("instPackSize").value = "";
+      document.getElementById("instQty").value = "1";
       document.getElementById("instMrp").value = "";
       document.getElementById("instDiscount").value = "0";
       document.getElementById("instQtyLabel").innerText = "Qty *";
       document.getElementById("instMrpLabel").innerText = "MRP (₹) *";
       recalcInstantTotal();
-      document.getElementById("instItemName").focus();
     }
 
     function searchInstantStock() {
@@ -1749,7 +1773,7 @@
       }).slice(0, 15);
 
       if (matches.length === 0) {
-        resultsBox.innerHTML = `<div class="p-3 text-xs font-bold text-slate-500 text-center">No matching stock found — enter details below for instant billing.</div>`;
+        resultsBox.innerHTML = `<div class="p-3 text-xs font-bold text-slate-500 text-center">No matching stock found — enter details below &amp; click "+ Add to Bill".</div>`;
         resultsBox.classList.remove("hidden");
         return;
       }
@@ -1853,16 +1877,12 @@
       const discAmt = gross * (discPct / 100);
       const netTotal = Math.max(0, gross - discAmt);
 
-      document.getElementById("instCalcBreakdown").innerText = `${qty} x ₹${mrp.toFixed(2)} (Disc: ${discPct}%)`;
-      document.getElementById("instDiscountSaved").innerText = `Saved: ₹${discAmt.toFixed(2)}`;
-      document.getElementById("instTotalPreview").innerText = `Total: ₹${netTotal.toFixed(2)}`;
+      document.getElementById("instCalcBreakdown").innerText = `Current Item: ${qty} x ₹${mrp.toFixed(2)} (Disc: ${discPct}%)`;
+      document.getElementById("instItemNetPreview").innerText = `Item Net: ₹${netTotal.toFixed(2)}`;
     }
 
-    function saveInstantBill(e) {
-      e.preventDefault();
+    function addInstantItemToCart() {
       const itemId = document.getElementById("instSelectedItemId").value;
-      const party = document.getElementById("instParty").value.trim() || "Retail Sale";
-      const billDate = document.getElementById("instDate").value || new Date().toISOString().split('T')[0];
       const itemName = document.getElementById("instItemName").value.trim();
       const company = document.getElementById("instCompany").value.trim() || "General";
       const packSize = document.getElementById("instPackSize").value.trim() || "-";
@@ -1872,13 +1892,14 @@
 
       if (!itemName || qtyEntered <= 0) {
         alert("Please enter valid Item Name and Quantity!");
-        return;
+        return false;
       }
 
       const netPricePerUnitOrPack = mrpEntered * (1 - discPct / 100);
       const totalSalesAmount = qtyEntered * netPricePerUnitOrPack;
+      const discAmt = (qtyEntered * mrpEntered) - totalSalesAmount;
 
-      let txnObj = null;
+      let cartEntry = null;
 
       if (itemId) {
         const item = state.items.find(i => i.id === itemId);
@@ -1893,33 +1914,29 @@
 
           if (!batchObj || batchObj.stock <= 0) {
             alert("Selected batch has no available stock!");
-            return;
+            return false;
           }
 
-          const availableUnits = batchObj.stock * uSize;
+          const alreadyInCartPacks = instantCart
+            .filter(c => c.itemId === item.id && c.batchId === batchObj.batchId)
+            .reduce((s, c) => s + c.packQtyEquivalent, 0);
+
+          const availableUnits = (batchObj.stock - alreadyInCartPacks) * uSize;
           const enteredUnits = (qtyMode === "UNIT") ? qtyEntered : (qtyEntered * uSize);
 
           if (enteredUnits > availableUnits) {
-            alert(`Insufficient Stock! Only ${batchObj.stock} packs (${availableUnits} units) available in this batch.`);
-            return;
+            alert(`Insufficient Stock! Only ${(batchObj.stock - alreadyInCartPacks).toFixed(2)} packs (${availableUnits.toFixed(0)} units) remaining in this batch.`);
+            return false;
           }
 
           const costPerUnitOrPack = (qtyMode === "UNIT") ? ((batchObj.rate || item.rate) / uSize) : (batchObj.rate || item.rate);
-          const totalCostAmount = qtyEntered * costPerUnitOrPack;
-          const profit = totalSalesAmount - totalCostAmount;
+          const profit = totalSalesAmount - (qtyEntered * costPerUnitOrPack);
 
-          batchObj.stock = parseFloat((batchObj.stock - packQtyEquivalent).toFixed(4));
-          item.stock = getItemTotalStock(item);
-
-          const invNo = getNextAvailableInvoiceNumber();
-          txnObj = {
-            id: 'TXN_' + Date.now(),
-            type: 'DEBIT',
-            invNo: invNo,
-            date: billDate,
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          cartEntry = {
+            cartId: 'C_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             itemId: item.id,
             batchId: batchObj.batchId,
+            packQtyEquivalent: packQtyEquivalent,
             itemName: itemName,
             packSize: packSize,
             unitSize: uSize,
@@ -1928,25 +1945,22 @@
             qty: qtyEntered,
             qtyMode: qtyMode,
             rate: costPerUnitOrPack,
+            mrpEntered: mrpEntered,
             salePrice: netPricePerUnitOrPack,
             discountPct: discPct,
+            discAmt: discAmt,
             totalAmount: totalSalesAmount,
-            party: party,
             profit: profit
           };
         }
       }
 
-      // Custom / Unlisted Item Instant Bill
-      if (!txnObj) {
-        const invNo = getNextAvailableInvoiceNumber();
-        txnObj = {
-          id: 'TXN_' + Date.now(),
-          type: 'DEBIT',
-          invNo: invNo,
-          date: billDate,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      if (!cartEntry) {
+        cartEntry = {
+          cartId: 'C_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
           itemId: 'CUSTOM_' + Date.now(),
+          batchId: null,
+          packQtyEquivalent: 0,
           itemName: itemName,
           packSize: packSize,
           unitSize: 1,
@@ -1955,20 +1969,133 @@
           qty: qtyEntered,
           qtyMode: 'PACK',
           rate: 0,
+          mrpEntered: mrpEntered,
           salePrice: netPricePerUnitOrPack,
           discountPct: discPct,
+          discAmt: discAmt,
           totalAmount: totalSalesAmount,
-          party: party,
           profit: totalSalesAmount
         };
       }
 
-      state.transactions.unshift(txnObj);
+      instantCart.push(cartEntry);
+      renderInstantCart();
+      clearInstantSelection();
+      document.getElementById("instSearchInput").focus();
+      return true;
+    }
+
+    function removeInstantCartItem(cartId) {
+      instantCart = instantCart.filter(c => c.cartId !== cartId);
+      renderInstantCart();
+    }
+
+    function renderInstantCart() {
+      const tbody = document.getElementById("instCartTableBody");
+      document.getElementById("instCartCount").innerText = instantCart.length;
+      tbody.innerHTML = "";
+
+      let grandTotal = 0;
+      let totalDiscSaved = 0;
+
+      if (instantCart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400 font-bold">No items added to bill yet.</td></tr>`;
+      } else {
+        instantCart.forEach(c => {
+          grandTotal += c.totalAmount;
+          totalDiscSaved += c.discAmt;
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-50 font-medium text-slate-800";
+          tr.innerHTML = `
+            <td class="p-2">
+              <div class="font-bold text-slate-900">${c.itemName}</div>
+              <div class="text-[10px] text-slate-500">${c.variant} | ${c.packSize} ${c.expiry !== '-' ? '| Exp: '+c.expiry : ''}</div>
+            </td>
+            <td class="p-2 text-center font-bold">${c.qty} ${c.qtyMode === 'UNIT' ? 'u' : 'pk'}</td>
+            <td class="p-2 text-right font-mono">₹${Number(c.mrpEntered).toFixed(2)}</td>
+            <td class="p-2 text-center font-bold text-rose-700">${c.discountPct}%</td>
+            <td class="p-2 text-right font-mono font-black text-teal-900">₹${c.totalAmount.toFixed(2)}</td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="removeInstantCartItem('${c.cartId}')" class="px-2 py-0.5 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded font-bold text-xs">
+                <i class="fa-solid fa-times"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("instDiscountSaved").innerText = `₹${totalDiscSaved.toFixed(2)}`;
+      document.getElementById("instTotalPreview").innerText = `Grand Total: ₹${grandTotal.toFixed(2)}`;
+    }
+
+    function saveInstantBill(e) {
+      e.preventDefault();
+
+      const pendingName = document.getElementById("instItemName").value.trim();
+      if (pendingName) {
+        const added = addInstantItemToCart();
+        if (!added) return;
+      }
+
+      if (instantCart.length === 0) {
+        alert("Please add at least 1 item to the bill!");
+        return;
+      }
+
+      const party = document.getElementById("instParty").value.trim() || "Retail Sale";
+      const billDate = document.getElementById("instDate").value || new Date().toISOString().split('T')[0];
+      const billTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const invNo = getNextAvailableInvoiceNumber();
+
+      let grandTotal = 0;
+      let firstTxn = null;
+
+      instantCart.forEach((c, idx) => {
+        if (c.batchId && !String(c.itemId).startsWith('CUSTOM_')) {
+          const item = state.items.find(i => i.id === c.itemId);
+          if (item) {
+            const batchObj = (item.batches || []).find(b => b.batchId === c.batchId);
+            if (batchObj) {
+              batchObj.stock = parseFloat((batchObj.stock - c.packQtyEquivalent).toFixed(4));
+              item.stock = getItemTotalStock(item);
+            }
+          }
+        }
+
+        const txnObj = {
+          id: 'TXN_' + Date.now() + '_' + idx,
+          type: 'DEBIT',
+          invNo: invNo,
+          date: billDate,
+          time: billTime,
+          itemId: c.itemId,
+          batchId: c.batchId,
+          itemName: c.itemName,
+          packSize: c.packSize,
+          unitSize: c.unitSize,
+          variant: c.variant,
+          expiry: c.expiry,
+          qty: c.qty,
+          qtyMode: c.qtyMode,
+          rate: c.rate,
+          salePrice: c.salePrice,
+          discountPct: c.discountPct,
+          totalAmount: c.totalAmount,
+          party: party,
+          profit: c.profit
+        };
+
+        if (!firstTxn) firstTxn = txnObj;
+        grandTotal += c.totalAmount;
+        state.transactions.unshift(txnObj);
+      });
+
       saveToStorage();
       closeInstantBillModal();
 
-      if (confirm(`Instant Bill ${txnObj.invNo} saved! (Total: ₹${totalSalesAmount.toFixed(2)}). Print A6 Bill?`)) {
-        printInvoiceFromTxn(txnObj);
+      if (confirm(`Invoice ${invNo} saved with ${instantCart.length} item(s)! (Grand Total: ₹${grandTotal.toFixed(2)}). Print A6 Bill?`)) {
+        printInvoiceFromTxn(firstTxn);
       }
     }
 
@@ -2303,11 +2430,17 @@
       document.getElementById("prnDate").innerText = note.createdDate;
       document.getElementById("prnTime").innerText = "Dispatched: " + (note.dispatchedDate || 'Pending');
 
-      document.getElementById("prnItemName").innerText = note.itemName;
-      document.getElementById("prnItemMeta").innerText = `Variant: ${note.variant} | Pack: ${note.packSize} | Expiry: ${note.expiry}`;
-      document.getElementById("prnQty").innerText = `${note.qty} Packs`;
-      document.getElementById("prnRate").innerText = `₹${Number(note.mrpRate).toFixed(2)} (MRP)`;
-      document.getElementById("prnTotal").innerText = `₹${Number(note.mrpTotal).toFixed(2)}`;
+      document.getElementById("prnItemsBody").innerHTML = `
+        <tr>
+          <td style="padding: 6px 2px;">
+            <div style="font-weight: bold; font-size: 11px;">${note.itemName}</div>
+            <div style="font-size: 8.5px; color: #444;">Variant: ${note.variant} | Pack: ${note.packSize} | Expiry: ${note.expiry}</div>
+          </td>
+          <td style="text-align: center; padding: 6px 2px; font-weight: bold;">${note.qty} Packs</td>
+          <td style="text-align: right; padding: 6px 2px;">₹${Number(note.mrpRate).toFixed(2)} (MRP)</td>
+          <td style="text-align: right; font-weight: bold; padding: 6px 2px;">₹${Number(note.mrpTotal).toFixed(2)}</td>
+        </tr>
+      `;
 
       document.getElementById("prnGrandTotalLabel").innerText = "Total Expiry MRP Value:";
       document.getElementById("prnGrandTotal").innerText = `₹${Number(note.mrpTotal).toFixed(2)}`;
@@ -3029,7 +3162,7 @@
       window.open(url, '_blank');
     }
 
-    // PRINT SALE INVOICE
+    // PRINT SALE INVOICE (SUPPORTS MULTI-ITEM CART)
     function printInvoiceFromTxn(t) {
       document.getElementById("prnDocSubHeader").innerText = "Retail & General Order Memo";
       document.getElementById("prnDocTypeLabel").innerText = "Inv No:";
@@ -3038,14 +3171,33 @@
       document.getElementById("prnCustomer").innerText = t.party || "Retail Cash";
       document.getElementById("prnDate").innerText = t.date || new Date().toISOString().split('T')[0];
       document.getElementById("prnTime").innerText = t.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      document.getElementById("prnItemName").innerText = `${t.itemName}`;
-      document.getElementById("prnItemMeta").innerText = `Variant: ${t.variant || 'General'} | Pack: ${t.packSize || '-'} (${t.unitSize || 1} units) | Exp: ${t.expiry || '-'}${t.discountPct ? ' | Disc: ' + t.discountPct + '%' : ''}`;
-      document.getElementById("prnQty").innerText = `${t.qty} ${t.qtyMode === 'UNIT' ? 'Units' : 'Packs'}`;
-      document.getElementById("prnRate").innerText = `₹${Number(t.salePrice).toFixed(2)}`;
-      
-      const totalAmount = (t.totalAmount || (t.salePrice * t.qty)).toFixed(2);
-      document.getElementById("prnTotal").innerText = `₹${totalAmount}`;
-      document.getElementById("prnGrandTotal").innerText = `₹${totalAmount}`;
+
+      const invItems = (t.invNo && t.invNo !== 'CREDIT')
+        ? state.transactions.filter(x => x.invNo === t.invNo && x.type === 'DEBIT')
+        : [t];
+      const listToPrint = invItems.length > 0 ? invItems : [t];
+
+      let rowsHtml = "";
+      let grandTotal = 0;
+
+      listToPrint.forEach(item => {
+        const lineTotal = Number(item.totalAmount || (item.salePrice * item.qty));
+        grandTotal += lineTotal;
+        rowsHtml += `
+          <tr>
+            <td style="padding: 5px 2px;">
+              <div style="font-weight: bold; font-size: 10.5px;">${item.itemName}</div>
+              <div style="font-size: 8px; color: #444;">${item.variant || 'General'} | ${item.packSize || '-'} | Exp: ${item.expiry || '-'}${item.discountPct ? ' | Disc: ' + item.discountPct + '%' : ''}</div>
+            </td>
+            <td style="text-align: center; padding: 5px 2px; font-weight: bold;">${item.qty} ${item.qtyMode === 'UNIT' ? 'u' : 'pk'}</td>
+            <td style="text-align: right; padding: 5px 2px;">₹${Number(item.salePrice).toFixed(2)}</td>
+            <td style="text-align: right; font-weight: bold; padding: 5px 2px;">₹${lineTotal.toFixed(2)}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("prnItemsBody").innerHTML = rowsHtml;
+      document.getElementById("prnGrandTotal").innerText = `₹${grandTotal.toFixed(2)}`;
       document.getElementById("prnGrandTotalLabel").innerText = "Grand Total:";
       document.getElementById("prnFooterNotes").innerHTML = `
         <div>* Goods once sold will not be taken back.</div>
